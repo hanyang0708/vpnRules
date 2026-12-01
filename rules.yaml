@@ -1,6 +1,6 @@
 # ========================================================
-# Clash Verge Rev (Mihomo) 完善版规则配置
-# 基于 hrules-strict 优化：强化国内与政务系统 100% 直连
+# Clash Verge Rev (Mihomo) 强化直连版规则配置
+# 目标：中国大陆所有网站、政务、教育、金融及 IP 100% 直连
 # ========================================================
 
 dns:
@@ -12,10 +12,11 @@ dns:
   fake-ip-filter:
     - "+.lan"
     - "+.local"
-    - "+.gov.cn"
-    - "+.edu.cn"
-    - "+.mil.cn"
     - "+.cn"
+    - "+.xn--fiqs8s"   # .中国
+    - "+.xn--zfr164b"  # .政务
+    - "+.xn--55qw42g"  # .公益
+    - "rule-set:cn-domain"
     - "time.*.com"
     - "ntp.*.com"
     - "localhost.ptlogin2.qq.com"
@@ -41,13 +42,16 @@ dns:
       - 240.0.0.0/4
       - 0.0.0.0/32
   nameserver-policy:
-    "+.gov.cn":
-      - 223.5.5.5
-      - 119.29.29.29
     "+.cn":
       - 223.5.5.5
       - 119.29.29.29
-    "rule-set:hrules-cn-direct":
+    "+.xn--fiqs8s":
+      - 223.5.5.5
+      - 119.29.29.29
+    "+.xn--zfr164b":
+      - 223.5.5.5
+      - 119.29.29.29
+    "rule-set:cn-domain":
       - 223.5.5.5
       - 119.29.29.29
 
@@ -144,6 +148,31 @@ rule-providers:
     format: yaml
     url: https://raw.githubusercontent.com/hcloudlab/Hrules/main/mihomo/scenes/private_direct.yaml
     path: ./providers/private_direct.yaml
+    interval: 21600
+
+  # 新增：全量中国大陆域名库（含政务、教育、国内商业站点及 CDN）
+  cn-domain:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs
+    path: ./providers/cn-domain.mrs
+    interval: 21600
+
+  hrules-cn-direct:
+    type: http
+    behavior: classical
+    format: yaml
+    url: https://raw.githubusercontent.com/hcloudlab/Hrules/main/mihomo/scenes/cn_direct.yaml
+    path: ./providers/cn_direct.yaml
+    interval: 21600
+
+  hrules-cn-ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs
+    path: ./providers/hrules-cn-ip.mrs
     interval: 21600
 
   hrules-network-test:
@@ -258,33 +287,25 @@ rule-providers:
     path: ./providers/apple_private_relay_route.yaml
     interval: 21600
 
-  hrules-cn-direct:
-    type: http
-    behavior: classical
-    format: yaml
-    url: https://raw.githubusercontent.com/hcloudlab/Hrules/main/mihomo/scenes/cn_direct.yaml
-    path: ./providers/cn_direct.yaml
-    interval: 21600
-
-  hrules-cn-ip:
-    type: http
-    behavior: ipcidr
-    format: mrs
-    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs
-    path: ./providers/hrules-cn-ip.mrs
-    interval: 21600
-
 rules:
   # 1. 局域网与私有地址直连
+  - GEOIP,LAN,DIRECT,no-resolve
   - RULE-SET,hrules-private-direct,DIRECT,no-resolve
 
-  # 2. 强制直连所有国内后缀与各级政务/高校/军政系统（最高优先级）
+  # 2. 强制直连所有 .cn（含 gov.cn / edu.cn / mil.cn）及中文顶级域名
   - DOMAIN-SUFFIX,gov.cn,DIRECT
   - DOMAIN-SUFFIX,edu.cn,DIRECT
   - DOMAIN-SUFFIX,mil.cn,DIRECT
   - DOMAIN-SUFFIX,cn,DIRECT
+  - DOMAIN-SUFFIX,xn--fiqs8s,DIRECT    # .中国
+  - DOMAIN-SUFFIX,xn--fiqz9s,DIRECT    # .中國
+  - DOMAIN-SUFFIX,xn--zfr164b,DIRECT   # .政务
+  - DOMAIN-SUFFIX,xn--55qw42g,DIRECT   # .公益
+  - DOMAIN-SUFFIX,xn--55qx5d,DIRECT    # .公司
+  - DOMAIN-SUFFIX,xn--io0a7i,DIRECT    # .网络
 
-  # 3. 国内商业网站直连名单
+  # 3. 全量中国大陆域名直连（覆盖非 .cn 后缀的国内网站、教育及政务附属域名）
+  - RULE-SET,cn-domain,DIRECT
   - RULE-SET,hrules-cn-direct,DIRECT
 
   # 4. 海外场景分流
@@ -303,7 +324,7 @@ rules:
   - RULE-SET,hrules-apple-global,🍎 Apple / iCloud [场景]
   - RULE-SET,hrules-mainstream-proxy,🌐 海外应用 [场景]
 
-  # 5. 国内 IP 兜底直连（已移除 no-resolve，确保未收录的国内 .com/.net 域名也能触发解析并直连）
+  # 5. 国内 IP 兜底直连（不加 no-resolve，确保任何冷门国内 IP/域名均直连）
   - RULE-SET,hrules-cn-ip,DIRECT
 
   # 6. 最终兜底
