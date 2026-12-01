@@ -33,4 +33,4 @@
 2. 开启 **启用路由**。
 3. 在 **全局路由规则** 中填入本仓库 `rules.yaml` 的 Raw 链接：
    ```text
-   [https://raw.githubusercontent.com/hanyang0708/vpnRules/refs/heads/main/rules.yaml](https://raw.githubusercontent.com/hanyang0708/vpnRules/refs/heads/main/rules.yaml)
+   https://raw.githubusercontent.com/hanyang0708/vpnRules/refs/heads/main/rules.yaml
